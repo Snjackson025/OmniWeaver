@@ -7,8 +7,10 @@ name: OMNIWEAVER
 #
 # OMNIWEAVER is a C++ console program: the Universal AI Integration &
 # Orchestration Engine, with MathEngine, MemoryEngine, ObserverEngine,
-# ArchiveEngine, and AssistantEngine subsystems, message routing,
-# broadcast, and the "weave" multi-system workflow. See docs/WORKFLOW.md.
+# ArchiveEngine, AssistantEngine, LidarEngine, DopplerRadarEngine,
+# EchoEngine, DimensionsEngine, ParadigmEngine, and CameraEngine
+# subsystems, message routing, broadcast, and the "weave" multi-system
+# workflow. See docs/WORKFLOW.md.
 
 on:
   # Runs every day at 06:00 UTC (01:00 EST).
@@ -45,10 +47,12 @@ jobs:
         run: |
           output=$(printf 'status\nquit\n' | ./omniweaver)
           echo "$output" | grep -q "OMNIWEAVER"
-          echo "$output" | grep -q "Version: 1.1.0"
+          echo "$output" | grep -q "Version: 1.2.0"
           echo "$output" | grep -q "Core: ONLINE"
-          echo "$output" | grep -q "Registered systems: 5"
+          echo "$output" | grep -q "Registered systems: 11"
           echo "$output" | grep -q "AssistantEngine"
+          echo "$output" | grep -q "LidarEngine"
+          echo "$output" | grep -q "CameraEngine"
           echo "$output" | grep -q "OmniWeaver shutting down."
 
       - name: Smoke test — MathEngine (5 multiply 10)
@@ -75,3 +79,44 @@ jobs:
           echo "$output" | grep -q "assistant test note"
           output=$(printf 'ask which project is the best\nquit\n' | ./omniweaver)
           echo "$output" | grep -q "FoxMail"
+          output=$(printf 'ask what can you see\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "lidar"
+          echo "$output" | grep -q "camera"
+          output=$(printf 'ask what are the dimensions\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "Physical"
+          echo "$output" | grep -q "Spiritual"
+          output=$(printf 'ask what have you learned\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "learn by remembering"
+
+      - name: Smoke test — Senses (lidar, radar, echo, dimensions, paradigm, camera)
+        run: |
+          output=$(printf 'lidar scan\nlidar scan\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "LidarEngine: 360-degree scan complete."
+          echo "$output" | grep -q "NE: 3.1 m (object)"
+          echo "$output" | grep -q "Map refined"
+          output=$(printf 'lidar map\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "LIDAR MAP"
+          output=$(printf 'radar sweep\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "DopplerRadarEngine: Radar sweep complete."
+          echo "$output" | grep -q "approaching"
+          echo "$output" | grep -q "512 Hz"
+          output=$(printf 'echo ping\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "EchoEngine: Pulse sent."
+          echo "$output" | grep -q "the unseen, heard through the wall"
+          echo "$output" | grep -q "42.6 ms"
+          output=$(printf 'dimensions list\ndimensions weave 1 6\ndimensions separate 6\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "DimensionsEngine: The isolated levels of reality."
+          echo "$output" | grep -q "Physical"
+          echo "$output" | grep -q "Spiritual"
+          echo "$output" | grep -q "woven together"
+          echo "$output" | grep -q "stands alone again"
+          output=$(printf 'paradigm read the market decides the price\nparadigm read God is love\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "Paradigm: Material"
+          echo "$output" | grep -q "Assumption: Value is what can be priced."
+          echo "$output" | grep -q "Paradigm: Spiritual"
+          echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' | base64 -d > frame.png
+          output=$(printf 'camera status\ncamera capture frame.png\ncamera see\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "Camera sense ONLINE"
+          echo "$output" | grep -q "Format: PNG"
+          echo "$output" | grep -q "Size: 1 x 1"
+          echo "$output" | grep -q "Last frame seen"
