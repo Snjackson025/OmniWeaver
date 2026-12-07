@@ -1,14 +1,14 @@
-# Triggered run to verify the daily schedule works.
 name: OMNIWEAVER
 
-# Workflow for OMNIWEAVER (snjackson044-droid/OmniWeaver).
+# Workflow for OMNIWEAVER (Snjackson025/OmniWeaver).
 # Compiles omniweaver.cpp and runs smoke tests on every push / PR to
-# main that touches the program, the check script, or this workflow.
+# main that touches the program, the check script, or this workflow,
+# and once a day on schedule.
 #
 # OMNIWEAVER is a C++ console program: the Universal AI Integration &
 # Orchestration Engine, with MathEngine, MemoryEngine, ObserverEngine,
-# and ArchiveEngine subsystems, message routing, broadcast, and the
-# "weave" multi-system workflow. See docs/WORKFLOW.md.
+# ArchiveEngine, and AssistantEngine subsystems, message routing,
+# broadcast, and the "weave" multi-system workflow. See docs/WORKFLOW.md.
 
 on:
   # Runs every day at 06:00 UTC (01:00 EST).
@@ -45,9 +45,10 @@ jobs:
         run: |
           output=$(printf 'status\nquit\n' | ./omniweaver)
           echo "$output" | grep -q "OMNIWEAVER"
-          echo "$output" | grep -q "Version: 1.0.0"
+          echo "$output" | grep -q "Version: 1.1.0"
           echo "$output" | grep -q "Core: ONLINE"
-          echo "$output" | grep -q "Registered systems: 4"
+          echo "$output" | grep -q "Registered systems: 5"
+          echo "$output" | grep -q "AssistantEngine"
           echo "$output" | grep -q "OmniWeaver shutting down."
 
       - name: Smoke test — MathEngine (5 multiply 10)
@@ -60,3 +61,17 @@ jobs:
           output=$(printf 'remember test note\nrecall\nquit\n' | ./omniweaver)
           echo "$output" | grep -q "MemoryEngine: Information stored successfully."
           echo "$output" | grep -q "test note"
+
+      - name: Smoke test — AssistantEngine (ask)
+        run: |
+          output=$(printf 'ask what is the three-leg hub\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "71 of 71"
+          echo "$output" | grep -q "AssistantEngine:"
+          output=$(printf 'ask what is the airspeed velocity of an unladen swallow\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "I do not know that yet. I will not guess."
+          output=$(printf 'ask what is the weather today\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "no network in this console build"
+          output=$(printf 'remember assistant test note\nask what do you remember\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "assistant test note"
+          output=$(printf 'ask which project is the best\nquit\n' | ./omniweaver)
+          echo "$output" | grep -q "FoxMail"
