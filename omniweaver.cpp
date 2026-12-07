@@ -8,6 +8,7 @@
 #include <iomanip>
 #include <ctime>
 #include <algorithm>
+#include <cctype>
 #include <limits>
 #include <stdexcept>
 
@@ -18,11 +19,29 @@
 
 namespace OmniCore
 {
-    const std::string VERSION = "1.0.0";
+    const std::string VERSION = "1.1.0";
 
     const std::string DIRECTIVE =
         "Connect, coordinate, integrate, and expand "
         "without compromising system integrity.";
+}
+
+// Lowercase helper shared by the conversational subsystems.
+
+std::string LowerText(const std::string& input)
+{
+    std::string lower = input;
+
+    std::transform(
+        lower.begin(),
+        lower.end(),
+        lower.begin(),
+        [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        }
+    );
+
+    return lower;
 }
 
 // ================================================
@@ -271,6 +290,289 @@ public:
         }
 
         return "MemoryEngine: Commands are remember and recall.";
+    }
+};
+
+// ================================================
+// CONVERSATIONAL ASSISTANT SUBSYSTEM
+// ================================================
+// Answers questions from a bundled knowledge base: what OmniWeaver
+// is, what each subsystem does, and Saul's whole ecosystem. It has
+// opinions, it reads the memories the MemoryEngine stored (the same
+// omniweaver_memory.txt file, so it remembers across sessions), and
+// it never guesses: anything it does not know is answered with
+// "I do not know that yet. I will not guess."
+// This is a standard-library-only console program with no network,
+// so there is no live news or weather here — the assistant says
+// that plainly instead of inventing headlines or forecasts.
+
+class WeaverAssistant : public IWeaverSubsystem
+{
+private:
+
+    std::string memoryFile = "omniweaver_memory.txt";
+
+    struct KnowledgeEntry
+    {
+        std::vector<std::string> keywords;
+        std::string answer;
+    };
+
+    static const std::vector<KnowledgeEntry>& Knowledge()
+    {
+        static const std::vector<KnowledgeEntry> entries =
+        {
+            {
+                {"who are you", "what are you", "your name",
+                 "introduce yourself"},
+                "I am the OmniWeaver assistant, the conversational side "
+                "of OmniWeaver — Saul's universal AI integration and "
+                "orchestration engine. I connect subsystems, route "
+                "messages between them, and answer questions from my "
+                "bundled knowledge and from what you asked me to "
+                "remember."
+            },
+            {
+                {"what is omniweaver", "what do you do",
+                 "what does omniweaver do"},
+                "OmniWeaver connects, coordinates, and integrates "
+                "systems without compromising system integrity. It "
+                "registers subsystems — Math, Memory, Observer, Archive, "
+                "and me, the Assistant — routes messages between them, "
+                "broadcasts to all of them, and runs multi-system "
+                "workflows with the weave command."
+            },
+            {
+                {"systems", "subsystem"},
+                "The registered systems are MathEngine (add, subtract, "
+                "multiply, divide), MemoryEngine (remember and recall, "
+                "stored in omniweaver_memory.txt), ObserverEngine "
+                "(examines input), ArchiveEngine (archives events), and "
+                "AssistantEngine (me — I answer questions)."
+            },
+            {
+                {"math", "calculate", "calculation"},
+                "Send a calculation with calc, for example "
+                "calc multiply 5 10. The MathEngine handles add, "
+                "subtract, multiply, and divide, and refuses division "
+                "by zero."
+            },
+            {
+                {"remember", "memory"},
+                "Use remember followed by the information, for example "
+                "remember Saul prefers the evening run. It is stored in "
+                "omniweaver_memory.txt and survives between sessions. "
+                "Use recall to read it back, or ask me what I remember."
+            },
+            {
+                {"foxmail"},
+                "FoxMail is Saul's real, full-capable internet email "
+                "and calendar system, like Outlook — Work, Personal, "
+                "and Professional inboxes, multiple accounts, IMAP, "
+                "signatures, auto-reply, and the Foxmail AI assistant "
+                "inside. It is the polish bar for Saul's programs."
+            },
+            {
+                {"call-vars", "callvars", "black fox"},
+                "CALL-VARS is Saul's black fox AI assistant — it talks, "
+                "listens, remembers, does FoxMath and FoxMail, and "
+                "moves in 3D to 7D space. The Android version is "
+                "Call_VarsAI14."
+            },
+            {
+                {"three-leg hub", "three leg hub", "hub"},
+                "The three-leg hub is one screen for all three legs of "
+                "Saul's code: Leg 1, his C++ projects; Leg 2, the "
+                "Python runner that runs them side by side; Leg 3, the "
+                "C# mimics. The last full run on November 29, 2026 "
+                "passed 71 of 71."
+            },
+            {
+                {"2ndopinionaidr", "second opinion", "aidr"},
+                "2ndOpinionAIDR is Saul's medical second-opinion "
+                "system — it organizes a patient's medical information "
+                "into a structured report for clinician review. It "
+                "never diagnoses or prescribes."
+            },
+            {
+                {"call_varsai14", "call varsai14", "android"},
+                "Call_VarsAI14 is the triangle and VR C++ project "
+                "turned into a real Android app — a talking character "
+                "with voice, memory, 3D to 7D space, camera vision, and "
+                "live news and weather. It is built to make JARVIS "
+                "pale in comparison."
+            },
+            {
+                {"geofence"},
+                "GeoFenceAI is Saul's geographical advertisement "
+                "engine — it plays ads and commercials inside a square "
+                "radius, with circle, square, and triangle fences."
+            },
+            {
+                {"websiteengineering", "website engineering", "architect"},
+                "WebsiteEngineeringSite is Saul's website engineering "
+                "project, with the Architect AI character inside."
+            },
+            {
+                {"ascension"},
+                "The Ascension Engine is one of Saul's C++ projects, "
+                "with its own AscensionCharacter AI inside."
+            },
+            {
+                {"new jerusalem"},
+                "New Jerusalem AI is Saul's knowledge, inquiry, "
+                "reasoning, reflection, and chronology system, with its "
+                "own KnowledgeCharacter AI inside."
+            },
+            {
+                {"blacklaw"},
+                "BlackLawAI is Saul's legal intelligence and "
+                "case-analysis engine — it organizes a case into facts, "
+                "issues, evidence, and timelines, and answers questions "
+                "about rights, evidence, and cases."
+            },
+            {
+                {"who built you", "who made you", "who is saul",
+                 "about saul"},
+                "Saul built me. He started learning code in 2026 and "
+                "has built a portfolio of standalone programs — FoxMail, "
+                "CALL-VARS, the three-leg hub, 2ndOpinionAIDR, and more "
+                "— each in its own GitHub repository with its own "
+                "workflow."
+            },
+            {
+                {"best project", "which project is the best",
+                 "favourite project", "favorite project", "showcase"},
+                "In my opinion, FoxMail is the showcase — it is the "
+                "polish bar everything else is measured against. "
+                "CALL-VARS is the most ambitious character, and the "
+                "three-leg hub is the best proof of the whole portfolio "
+                "working together: 71 of 71 passing."
+            },
+            {
+                {"how should i integrate", "best way to integrate",
+                 "opinion"},
+                "In my opinion, the right way to integrate is one "
+                "subsystem at a time, each registered on its own, with "
+                "its own name and description, and the core routing "
+                "messages between them — never by merging the systems "
+                "into one. That is the directive: connect, coordinate, "
+                "and expand without compromising system integrity."
+            },
+        };
+
+        return entries;
+    }
+
+    std::string RecallMemories() const
+    {
+        std::ifstream file(memoryFile);
+
+        if (!file)
+            return "AssistantEngine: I have not remembered "
+                   "anything yet.";
+
+        std::ostringstream output;
+        std::string line;
+        bool any = false;
+
+        output << "AssistantEngine: Here is what I remember:\n";
+
+        while (std::getline(file, line))
+        {
+            if (line.empty())
+                continue;
+
+            output << line << "\n";
+            any = true;
+        }
+
+        if (!any)
+            return "AssistantEngine: I have not remembered "
+                   "anything yet.";
+
+        return output.str();
+    }
+
+public:
+
+    std::string Name() const override
+    {
+        return "AssistantEngine";
+    }
+
+    std::string Description() const override
+    {
+        return "Conversational answers from bundled knowledge, "
+               "ecosystem facts, and stored memories.";
+    }
+
+    std::string Process(
+        const std::string& input
+    ) override
+    {
+        if (input.empty())
+            return "AssistantEngine: Ask me a question — about "
+                   "OmniWeaver, a subsystem, or Saul's projects.";
+
+        std::string lower = LowerText(input);
+
+        if (lower == "what do you remember" ||
+            lower == "what do you remember about me" ||
+            lower.rfind("recall", 0) == 0)
+        {
+            return RecallMemories();
+        }
+
+        if (lower.rfind("what time", 0) == 0 ||
+            lower.rfind("what is the time", 0) == 0)
+        {
+            return "AssistantEngine: The current time is "
+                   + CurrentTime() + ".";
+        }
+
+        if (lower.find("weather") != std::string::npos)
+        {
+            return "AssistantEngine: I have no network in this "
+                   "console build, so I cannot fetch live weather — "
+                   "and I will not guess it. I do not know that yet. "
+                   "I will not guess.";
+        }
+
+        if (lower.find("news") != std::string::npos ||
+            lower.find("headline") != std::string::npos)
+        {
+            return "AssistantEngine: I have no live news feed in "
+                   "this build, so I will not invent headlines. Ask "
+                   "me about OmniWeaver, a subsystem, or Saul's "
+                   "projects instead.";
+        }
+
+        int bestScore = 0;
+        const std::string* bestAnswer = nullptr;
+
+        for (const auto& entry : Knowledge())
+        {
+            int score = 0;
+
+            for (const auto& keyword : entry.keywords)
+            {
+                if (lower.find(keyword) != std::string::npos)
+                    ++score;
+            }
+
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestAnswer = &entry.answer;
+            }
+        }
+
+        if (bestAnswer != nullptr)
+            return "AssistantEngine: " + *bestAnswer;
+
+        return "AssistantEngine: I do not know that yet. "
+               "I will not guess.";
     }
 };
 
@@ -566,6 +868,7 @@ private:
         std::cout << "broadcast <message>\n";
         std::cout << "weave <message>\n";
         std::cout << "calc <operation> <number> <number>\n";
+        std::cout << "ask <question>\n";
         std::cout << "remember <information>\n";
         std::cout << "recall\n";
         std::cout << "log\n";
@@ -577,6 +880,7 @@ private:
         std::cout << "MemoryEngine\n";
         std::cout << "ObserverEngine\n";
         std::cout << "ArchiveEngine\n";
+        std::cout << "AssistantEngine\n";
     }
 
     // --------------------------------------------
@@ -661,6 +965,18 @@ private:
                       << Route("MathEngine", payload)
                       << "\n";
         }
+        else if (action == "ask")
+        {
+            if (payload.empty())
+            {
+                std::cout << "Ask requires a question.\n";
+                return;
+            }
+
+            std::cout << "\n"
+                      << Route("AssistantEngine", payload)
+                      << "\n";
+        }
         else if (action == "remember")
         {
             std::cout << "\n"
@@ -713,6 +1029,8 @@ public:
         Register(std::make_unique<WeaverObserver>());
 
         Register(std::make_unique<WeaverArchive>());
+
+        Register(std::make_unique<WeaverAssistant>());
     }
 
     // --------------------------------------------
