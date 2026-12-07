@@ -21,9 +21,10 @@ cd "$RUN_DIR"
 echo "Smoke test 1: start up, status, and shut down..."
 output=$(printf 'status\nquit\n' | /tmp/omniweaver_check)
 echo "$output" | grep -q "OMNIWEAVER"
-echo "$output" | grep -q "Version: 1.0.0"
+echo "$output" | grep -q "Version: 1.1.0"
 echo "$output" | grep -q "Core: ONLINE"
-echo "$output" | grep -q "Registered systems: 4"
+echo "$output" | grep -q "Registered systems: 5"
+echo "$output" | grep -q "AssistantEngine"
 echo "$output" | grep -q "OmniWeaver shutting down."
 echo "Smoke test 1 OK."
 
@@ -37,5 +38,23 @@ output=$(printf 'remember test note\nrecall\nquit\n' | /tmp/omniweaver_check)
 echo "$output" | grep -q "MemoryEngine: Information stored successfully."
 echo "$output" | grep -q "test note"
 echo "Smoke test 3 OK."
+
+echo "Smoke test 4: AssistantEngine (ask)..."
+output=$(printf 'ask what is the three-leg hub\nquit\n' | /tmp/omniweaver_check)
+echo "$output" | grep -q "71 of 71"
+echo "$output" | grep -q "AssistantEngine:"
+echo "Smoke test 4a OK."
+output=$(printf 'ask what is the airspeed velocity of an unladen swallow\nquit\n' | /tmp/omniweaver_check)
+echo "$output" | grep -q "I do not know that yet. I will not guess."
+echo "Smoke test 4b OK."
+output=$(printf 'ask what is the weather today\nquit\n' | /tmp/omniweaver_check)
+echo "$output" | grep -q "no network in this console build"
+echo "Smoke test 4c OK."
+output=$(printf 'remember assistant test note\nask what do you remember\nquit\n' | /tmp/omniweaver_check)
+echo "$output" | grep -q "assistant test note"
+echo "Smoke test 4d OK."
+output=$(printf 'ask which project is the best\nquit\n' | /tmp/omniweaver_check)
+echo "$output" | grep -q "FoxMail"
+echo "Smoke test 4e OK."
 
 echo "All OMNIWEAVER checks passed."
